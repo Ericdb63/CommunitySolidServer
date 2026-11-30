@@ -1,0 +1,9 @@
+[Unit]
+Description=chaînges pilot: encrypted off-site backup of the Pods
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/chainges-pods/chainges/pilot/backup.sh
+Nice=10
