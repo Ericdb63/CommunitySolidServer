@@ -122,6 +122,25 @@ at the passphrase screen. When a login shows `*** System restart required ***`, 
   keep Bilbo current; library updates usually need no restart.
 - The router (Linksys, 192.168.1.3) reserves 192.168.1.50 for Bilbo's MAC 54:a0:50:88:30:ea.
 
+### Remote unlock after a restart (done 1 Dec 2026)
+
+A tiny SSH server (dropbear) runs only during startup, on port 2222, and can do one thing: ask for
+the disk passphrase. Only Samwise's key is accepted.
+
+```bash
+sudo apt install -y dropbear-initramfs
+sudo cp ~/.ssh/authorized_keys /etc/dropbear/initramfs/authorized_keys
+sudo chmod 600 /etc/dropbear/initramfs/authorized_keys
+echo 'DROPBEAR_OPTIONS="-I 300 -j -k -s -p 2222 -c cryptroot-unlock"' | sudo tee /etc/dropbear/initramfs/dropbear.conf
+echo 'IP=dhcp' | sudo tee /etc/initramfs-tools/conf.d/unlock-ip
+sudo update-initramfs -u
+sudo lsinitramfs /boot/initrd.img-$(uname -r) | grep -E "authorized_keys|sbin/dropbear"   # both listed
+```
+
+After a restart, from Samwise: `ssh -p 2222 root@192.168.1.50` (or the "Unlock Bilbo" menu entry),
+type the passphrase. Bilbo's keyboard still works too. If Samwise's key ever changes, copy the new
+one into `/etc/dropbear/initramfs/authorized_keys` and run `sudo update-initramfs -u`.
+
 ## 4. Install the Solid server
 
 ```bash
