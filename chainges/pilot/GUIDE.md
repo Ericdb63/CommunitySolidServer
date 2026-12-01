@@ -109,6 +109,19 @@ Security updates install daily by themselves. **No automatic restarts**: after o
 at the passphrase screen. When a login shows `*** System restart required ***`, restart by hand
 (`sudo reboot`) and type the passphrase.
 
+### Easy access from Samwise (done 1 Dec 2026)
+
+- `~/.ssh/config` on Samwise has `Host bilbo` (192.168.1.50, user eric), so `ssh bilbo` works.
+- A "Bilbo" menu entry (`~/.local/share/applications/bilbo.desktop`) opens
+  `ssh -t bilbo "tmux new -A -s main"`: the session survives a closed window or dropped connection.
+  Leave it with Ctrl+B then D.
+- **Cockpit** web dashboard at https://192.168.1.50:9090 (home network only; certificate warning is
+  expected). Installed with `sudo apt install -y --no-install-recommends cockpit cockpit-storaged
+  cockpit-packagekit` (without the network module, which would add NetworkManager) and
+  `sudo ufw allow from 192.168.1.0/24 to any port 9090 proto tcp`. Use "Software updates" there to
+  keep Bilbo current; library updates usually need no restart.
+- The router (Linksys, 192.168.1.3) reserves 192.168.1.50 for Bilbo's MAC 54:a0:50:88:30:ea.
+
 ## 4. Install the Solid server
 
 ```bash
