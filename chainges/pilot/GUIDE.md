@@ -26,7 +26,7 @@ nightly: /srv/chainges-pods ──encrypted (restic)──▶ off-site storage (
 
 | What | Why |
 | --- | --- |
-| Disk encryption passphrase | Needed to start Bilbo after every power cut or restart |
+| Disk encryption passphrase | Needed to start Bilbo after every power cut or restart (in Bitwarden and 1Password) |
 | Backup password (`RESTIC_PASSWORD`) | Without it the backups can never be opened |
 | Backblaze key id and key | To restore on another machine |
 | Bilbo's login password | For `sudo` |
@@ -34,64 +34,80 @@ nightly: /srv/chainges-pods ──encrypted (restic)──▶ off-site storage (
 ## 1. Before wiping Bilbo
 
 1. Copy off anything you want to keep.
-2. On Samwise, remove Bilbo from Syncthing (Remove Device), so no personal files sync to the server.
-3. In Bilbo's BIOS/UEFI setup (usually F2 or Del at power-on):
-   - **Restore on AC power loss: Power On** (name varies: "AC Recovery", "After Power Loss").
-   - Note whether there is a **TPM** (needed only for the optional automatic unlock in step 2).
+2. On Samwise, remove Bilbo from Syncthing (Remote Devices → Bilbo → Edit → Remove).
+3. In Bilbo's BIOS (ASUS: tap Del at power-on, then F7 for Advanced Mode):
+   - **Advanced → APM → Restore AC Power Loss: Power On**
+   - **Advanced → APM → ErP Ready: Disabled** (otherwise the line above may not work)
+   - F10 to save.
+
+Bilbo (done 1 December 2026): ASUS M52BC, AMD FX-8310, 32 GB, GTX 1080, two 500 GB SSDs.
+The server is on the **Samsung 860 EVO**; the old 850 EVO was erased and is empty.
+No TPM, so the disk passphrase is typed at Bilbo's screen after every restart.
 
 ## 2. Install Ubuntu Server 24.04 LTS
 
-1. Download Ubuntu Server 24.04 LTS and write it to a USB stick (Startup Disk Creator on Samwise).
-2. Install with these choices:
-   - Storage: **Use an entire disk**, tick **Set up this disk as an LVM group** and
-     **Encrypt the LVM group with LUKS**. Choose a long passphrase; save it in Bitwarden.
-   - Your name: Eric; server name: `bilbo`; your usual username.
-   - **Install OpenSSH server**: yes. No other snaps or extras.
-3. After every restart Bilbo asks for the disk passphrase on its own screen. That is the price
-   of an encrypted disk. Optional, later: automatic unlock with the TPM
-   (`sudo apt install clevis clevis-tpm2 clevis-luks clevis-initramfs`, then
-   `sudo clevis luks bind -d /dev/<encrypted partition> tpm2 '{"pcr_ids":"7"}'` and
-   `sudo update-initramfs -u`). It still protects a stolen disk, but not a stolen whole computer.
+1. On Samwise: `cd ~/Downloads && wget -c https://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso`,
+   check it with `wget -q https://releases.ubuntu.com/24.04/SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS`,
+   then write it to a USB stick with **Disks → ⋮ → Restore Disk Image** (close Files first, or it says "busy").
+2. Boot Bilbo from the stick (F8, pick the `UEFI:` entry) and install with these choices:
+   - Ubuntu Server (not minimized); no third-party drivers.
+   - Storage: **Use an entire disk**, pick the **860 EVO** (check the model name), tick **LVM** and
+     **Encrypt the LVM group with LUKS**, a passphrase of plain words and dashes (the early boot
+     keyboard is US). No recovery key. Passphrase saved in Bitwarden and 1Password.
+   - Name `bilbo`, username `eric`. Skip Ubuntu Pro. **Install OpenSSH server**, keep password login
+     for now. No snaps.
+3. After **Reboot Now**, remove the stick only when asked. Type the disk passphrase, log in as `eric`.
+4. Do not run `do-release-upgrade`: we stay on 24.04 (supported to 2029).
+
+Address on the home network: **192.168.1.50** (reserve it in the router so it never changes).
 
 ## 3. Lock it down (from Samwise)
 
 ```bash
-# On Samwise: make a key if you have none, and copy it to Bilbo
+# On Samwise: make a key if there is none, copy it to Bilbo, test
 ls ~/.ssh/id_ed25519.pub || ssh-keygen -t ed25519
-ssh-copy-id <you>@bilbo.local
-ssh <you>@bilbo.local
+ssh-copy-id eric@192.168.1.50
+ssh eric@192.168.1.50
 ```
 
-Then on Bilbo:
+The first connection shows Bilbo's ED25519 fingerprint; check it against the one Bilbo printed on
+its own screen at first start before answering `yes`.
+
+Then on Bilbo (keep that window open until the tests pass):
 
 ```bash
-# Key-only SSH
-sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+# Key-only SSH. A separate file, because the installer's 50-cloud-init.conf allows passwords;
+# 00-… is read first and wins.
+echo 'PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no' | sudo tee /etc/ssh/sshd_config.d/00-chainges.conf
 sudo systemctl restart ssh
 
-# Firewall: only SSH from the home network; nothing else comes in
+# Firewall: only SSH from the home network comes in (also covers Bilbo's public IPv6 address)
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow from 192.168.0.0/16 to any port 22 proto tcp
-sudo ufw enable
+sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp
+sudo ufw --force enable
+sudo ufw status verbose
+```
 
-# Automatic security updates, with a restart at 4:30 am if one is needed
-sudo apt update && sudo apt -y upgrade
+Test from a new Samwise terminal: `ssh eric@192.168.1.50 'echo key login works'` must work, and
+`ssh -o PubkeyAuthentication=no eric@192.168.1.50` must say `Permission denied (publickey)`.
+
+Updates and logs (paste line by line if a long paste gets swallowed):
+
+```bash
+sudo apt update
+sudo NEEDRESTART_MODE=a apt -y upgrade
 sudo apt install -y unattended-upgrades git restic
-echo 'Unattended-Upgrade::Automatic-Reboot "true";
-Unattended-Upgrade::Automatic-Reboot-Time "04:30";' | sudo tee /etc/apt/apt.conf.d/52chainges
-
-# Keep server logs for 30 days only (they contain tester email addresses)
 sudo mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nMaxRetentionSec=30day\n' | sudo tee /etc/systemd/journald.conf.d/retention.conf
 sudo systemctl restart systemd-journald
 ```
 
-If your home network uses 10.x addresses instead of 192.168.x, change the `ufw allow` line.
-
-Without TPM unlock, an automatic restart for updates waits at the passphrase screen until you
-type it. Either set up the TPM unlock, or remove the two `Automatic-Reboot` lines and restart
-by hand when Bilbo says `*** System restart required ***` at login.
+Security updates install daily by themselves. **No automatic restarts**: after one, Bilbo would wait
+at the passphrase screen. When a login shows `*** System restart required ***`, restart by hand
+(`sudo reboot`) and type the passphrase.
 
 ## 4. Install the Solid server
 
