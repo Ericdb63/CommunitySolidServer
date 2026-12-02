@@ -177,13 +177,17 @@ there (same commands).
 
 ## 6. Nightly backups
 
-1. Make a Backblaze B2 account, a **private** bucket `chainges-pods-backup`, and an application
-   key for that bucket only.
+1. Backblaze B2 account (chainges-admin@proton.me, US East), **private** bucket `chainges-pods-backup`
+   (endpoint `s3.us-east-005.backblazeb2.com`), Lifecycle **Keep only the last version**, and an
+   application key `bilbo-restic` for that bucket only, Read and Write. Done 2 Dec 2026; first
+   backup and restore test passed.
 2. On Bilbo:
 
 ```bash
-sudo cp chainges/pilot/restic.env.example /etc/chainges-pods/restic.env
-sudo nano /etc/chainges-pods/restic.env          # fill in; make up a long password
+sudo install -m 600 /dev/null /etc/chainges-pods/restic.env   # empty, root-only
+sudo nano /etc/chainges-pods/restic.env          # 4 lines as in restic.env.example; RESTIC_PASSWORD 32 letters/digits
+# Check lengths without showing secrets (B2 keyID 25, applicationKey 31):
+sudo awk -F= '{print $1, length(substr($0, index($0,"=")+1))}' /etc/chainges-pods/restic.env
 sudo chmod 600 /etc/chainges-pods/restic.env
 sudo cp chainges/pilot/chainges-backup.service chainges/pilot/chainges-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
