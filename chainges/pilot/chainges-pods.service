@@ -1,0 +1,39 @@
+[Unit]
+Description=chaînges pilot Solid Pod server (pods.chainges.life)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=solid
+Group=solid
+WorkingDirectory=/opt/chainges-pods
+# Port 3000 is closed to the network by the firewall (ufw); only the Cloudflare Tunnel on
+# this machine reaches it.
+# Log level "warn": no request lines, so no Pod paths in the logs (law B3).
+ExecStart=/usr/bin/node bin/server.js \
+  -c chainges/pilot/pilot.json \
+  -f /srv/chainges-pods \
+  -b https://pods.chainges.life/ \
+  -p 3000 \
+  -l warn \
+  --seedConfig /etc/chainges-pods/testers.json
+Environment=NODE_ENV=production
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the server may write only to its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/srv/chainges-pods
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

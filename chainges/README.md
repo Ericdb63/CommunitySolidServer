@@ -38,6 +38,7 @@ is private; the profile (WebID) is public, as sign-in needs.
 | --- | --- | --- |
 | `templates/pod/wac/.acl.hbs` | Removed the rule that lets anyone list a Pod's top folder | For family records even folder names are private |
 | `chainges/` | This folder: start script, test accounts, checks | Ready-to-run test server for chaînges |
+| `chainges/pilot/` | Settings, scripts and guide for the pilot server on Bilbo (`pods.chainges.life`): public sign-up off, accounts only via `add-tester.sh`, systemd service, nightly encrypted backups, Cloudflare Tunnel | Temporary home for the pilot testers' Pods until permanent hosting is decided. See `chainges/pilot/GUIDE.md` |
 
 Keep this table up to date: it is what to check when merging updates from the original.
 
