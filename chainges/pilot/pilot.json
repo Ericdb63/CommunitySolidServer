@@ -31,11 +31,12 @@
     "css:config/util/logging/winston.json",
     "css:config/util/representation-conversion/default.json",
     "css:config/util/resource-locker/file.json",
-    "css:config/util/variables/default.json"
+    "css:config/util/variables/default.json",
+    "css:config/chainges/invite-accounts.json"
   ],
   "@graph": [
     {
-      "comment": "cha\u00eenges pilot server: files on disk, WAC permissions, no public sign-up. Accounts are only created from the seed file by the person running the server."
+      "comment": "cha\u00eenges pilot server: files on disk, WAC permissions, sign-up only with a family invitation code (invite-accounts.json); testers can also be added from the seed file by the person running the server."
     }
   ]
 }

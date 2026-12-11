@@ -639,3 +639,4 @@ export * from './util/StringUtil';
 export * from './util/TermUtil';
 export * from './util/TimerUtil';
 export * from './util/Vocabularies';
+export * from './chainges/InviteCreateAccountHandler';

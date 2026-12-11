@@ -10,7 +10,7 @@ pilot data.
 
 ## What it looks like
 
-```
+```text
 tester's browser ──https──▶ Cloudflare ──tunnel──▶ cloudflared on Bilbo ──▶ Solid server :3000
                                                                        └──▶ /srv/chainges-pods (encrypted disk)
 nightly: /srv/chainges-pods ──encrypted (restic)──▶ off-site storage (e.g. Backblaze B2)
@@ -115,7 +115,7 @@ at the passphrase screen. When a login shows `*** System restart required ***`, 
 - A "Bilbo" menu entry (`~/.local/share/applications/bilbo.desktop`) opens
   `ssh -t bilbo "tmux new -A -s main"`: the session survives a closed window or dropped connection.
   Leave it with Ctrl+B then D.
-- **Cockpit** web dashboard at https://192.168.1.50:9090 (home network only; certificate warning is
+- **Cockpit** web dashboard at <https://192.168.1.50:9090> (home network only; certificate warning is
   expected). Installed with `sudo apt install -y --no-install-recommends cockpit cockpit-storaged
   cockpit-packagekit` (without the network module, which would add NetworkManager) and
   `sudo ufw allow from 192.168.1.0/24 to any port 9090 proto tcp`. Use "Software updates" there to
@@ -177,7 +177,7 @@ there (same commands).
 
 ## 6. Nightly backups
 
-1. Backblaze B2 account (chainges-admin@proton.me, US East), **private** bucket `chainges-pods-backup`
+1. Backblaze B2 account (<chainges-admin@proton.me>, US East), **private** bucket `chainges-pods-backup`
    (endpoint `s3.us-east-005.backblazeb2.com`), Lifecycle **Keep only the last version**, and an
    application key `bilbo-restic` for that bucket only, Read and Write. Done 2 Dec 2026; first
    backup and restore test passed.
@@ -237,3 +237,27 @@ everything else starts by itself.
 3. Start the same server there with the same `-b https://pods.chainges.life/`.
 4. Point `pods.chainges.life` at the new server. Testers' addresses and WebIDs stay the same.
 5. Wipe Bilbo's disk.
+
+## Family invitation codes (added 11 Dec 2026)
+
+Sign-up on Bilbo needs a family invitation code. Strangers cannot make accounts. Only hashes of
+the codes are stored, in `/var/lib/chainges-invites/invites.json`.
+
+Update Bilbo to this version once:
+
+```bash
+cd ~/CommunitySolidServer
+git pull
+bash chainges/pilot/update.sh
+```
+
+Make a code for a family (4 accounts, valid 30 days, unless you say otherwise):
+
+```bash
+sudo bash ~/CommunitySolidServer/chainges/pilot/add-invite.sh "Family 3"
+sudo bash ~/CommunitySolidServer/chainges/pilot/add-invite.sh "Family 3" 5 14
+sudo bash ~/CommunitySolidServer/chainges/pilot/add-invite.sh --list
+```
+
+The code is shown once. Give it to the family yourself (phone, or on paper at the session).
+A family's sign-up uses 2 or 3 accounts: caregiver, parent, backup person.

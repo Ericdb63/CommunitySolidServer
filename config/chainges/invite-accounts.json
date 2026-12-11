@@ -1,0 +1,36 @@
+{
+  "@context": "https://linkedsoftwaredependencies.org/bundles/npm/@solid/community-server/^7.0.0/components/context.jsonld",
+  "@graph": [
+    {
+      "comment": "chaînges pilot: accounts can be created only with a family invitation code (made with add-invite.sh). Only hashes of the codes are stored, in /var/lib/chainges-invites/invites.json."
+    },
+    {
+      "@id": "urn:chainges:InviteAccountRouter",
+      "@type": "InteractionRouteHandler",
+      "route": { "@id": "urn:solid-server:default:AccountRoute" },
+      "source": {
+        "@type": "ViewInteractionHandler",
+        "source": {
+          "@id": "urn:chainges:InviteCreateAccountHandler",
+          "@type": "InviteCreateAccountHandler",
+          "accountStore": { "@id": "urn:solid-server:default:AccountStore" },
+          "cookieStore": { "@id": "urn:solid-server:default:CookieStore" },
+          "invitesPath": "/var/lib/chainges-invites/invites.json"
+        }
+      }
+    },
+    {
+      "@id": "urn:solid-server:default:InteractionRouteHandler",
+      "@type": "WaterfallHandler",
+      "handlers": [{ "@id": "urn:chainges:InviteAccountRouter" }]
+    },
+    {
+      "@id": "urn:solid-server:default:AccountControlHandler",
+      "@type": "ControlHandler",
+      "controls": [{
+        "ControlHandler:_controls_key": "create",
+        "ControlHandler:_controls_value": { "@id": "urn:solid-server:default:AccountRoute" }
+      }]
+    }
+  ]
+}
