@@ -20,7 +20,7 @@ echo "== 2. Invitation codes folder (only hashes of the codes are kept there)"
 sudo mkdir -p /var/lib/chainges-invites
 sudo chown solid:solid /var/lib/chainges-invites
 sudo chmod 750 /var/lib/chainges-invites
-[[ -f /var/lib/chainges-invites/invites.json ]] || echo "[]" | sudo -u solid tee /var/lib/chainges-invites/invites.json >/dev/null
+sudo test -f /var/lib/chainges-invites/invites.json || echo "[]" | sudo -u solid tee /var/lib/chainges-invites/invites.json >/dev/null
 
 echo "== 3. Service file and restart"
 sudo cp "$REPO/chainges/pilot/chainges-pods.service" /etc/systemd/system/
