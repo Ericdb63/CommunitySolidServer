@@ -34,6 +34,8 @@ describe('An InviteCreateAccountHandler', (): void => {
     await writeFile(file, JSON.stringify([
       { hash: hashInviteCode(code), label: 'Family', accountsLeft: 2, expires: future },
       { hash: hashInviteCode('OLD0-0000-0000'), label: 'Expired', accountsLeft: 5, expires: '2020-01-01T00:00:00Z' },
+      { hash: hashInviteCode('BAD0-DATE-0000'), label: 'Bad date', accountsLeft: 5, expires: 'not a date' },
+      { hash: hashInviteCode('HALF-0000-0000'), label: 'Bad count', accountsLeft: 1.5, expires: future },
     ]));
     accountStore = {
       create: jest.fn().mockResolvedValue(accountId),
@@ -61,6 +63,12 @@ describe('An InviteCreateAccountHandler', (): void => {
   it('refuses unknown and expired codes.', async(): Promise<void> => {
     await expect(handler.login(input('AAAA-BBBB-CCCC'))).rejects.toThrow(ForbiddenHttpError);
     await expect(handler.login(input('old0-0000-0000'))).rejects.toThrow(ForbiddenHttpError);
+    expect(accountStore.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('refuses a code whose expiry date or count cannot be read.', async(): Promise<void> => {
+    await expect(handler.login(input('bad0-date-0000'))).rejects.toThrow(ForbiddenHttpError);
+    await expect(handler.login(input('half-0000-0000'))).rejects.toThrow(ForbiddenHttpError);
     expect(accountStore.create).toHaveBeenCalledTimes(0);
   });
 

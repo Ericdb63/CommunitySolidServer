@@ -18,7 +18,7 @@ nightly: /srv/chainges-pods ──encrypted (restic)──▶ off-site storage (
 
 - No ports open on the home router; the home IP address is not published.
 - Public sign-up is off: only accounts Eric creates with `add-tester.sh` exist.
-- Every Pod has a neutral random name (`p3f9a1c2b`), so addresses reveal nothing.
+- Every Pod has a neutral random name (`p3f9a1c2b`, or `f` and 12 letters and digits for families), so addresses reveal nothing. The server enforces it: one Pod per account, named only that way, at most 2 GB each (code review 15 Dec 2026).
 - Port 3000 is closed to the home network by the firewall.
 - Note for the privacy notice: Cloudflare decrypts traffic as it passes through the tunnel.
 
@@ -144,7 +144,7 @@ one into `/etc/dropbear/initramfs/authorized_keys` and run `sudo update-initramf
 ## 4. Install the Solid server
 
 ```bash
-git clone --branch chainges https://github.com/Ericdb63/CommunitySolidServer.git
+git clone --branch pilot-server https://github.com/Ericdb63/CommunitySolidServer.git
 cd CommunitySolidServer
 bash chainges/pilot/install.sh
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: pods.chainges.life' -H 'X-Forwarded-Proto: https' http://127.0.0.1:3000/   # expect 200

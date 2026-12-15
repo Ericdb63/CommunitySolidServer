@@ -7,14 +7,20 @@
     {
       "@id": "urn:chainges:InviteAccountRouter",
       "@type": "InteractionRouteHandler",
-      "route": { "@id": "urn:solid-server:default:AccountRoute" },
+      "route": {
+        "@id": "urn:solid-server:default:AccountRoute"
+      },
       "source": {
         "@type": "ViewInteractionHandler",
         "source": {
           "@id": "urn:chainges:InviteCreateAccountHandler",
           "@type": "InviteCreateAccountHandler",
-          "accountStore": { "@id": "urn:solid-server:default:AccountStore" },
-          "cookieStore": { "@id": "urn:solid-server:default:CookieStore" },
+          "accountStore": {
+            "@id": "urn:solid-server:default:AccountStore"
+          },
+          "cookieStore": {
+            "@id": "urn:solid-server:default:CookieStore"
+          },
           "invitesPath": "/var/lib/chainges-invites/invites.json"
         }
       }
@@ -22,15 +28,47 @@
     {
       "@id": "urn:solid-server:default:InteractionRouteHandler",
       "@type": "WaterfallHandler",
-      "handlers": [{ "@id": "urn:chainges:InviteAccountRouter" }]
+      "handlers": [
+        {
+          "@id": "urn:chainges:InviteAccountRouter"
+        }
+      ]
     },
     {
       "@id": "urn:solid-server:default:AccountControlHandler",
       "@type": "ControlHandler",
-      "controls": [{
-        "ControlHandler:_controls_key": "create",
-        "ControlHandler:_controls_value": { "@id": "urn:solid-server:default:AccountRoute" }
-      }]
+      "controls": [
+        {
+          "ControlHandler:_controls_key": "create",
+          "ControlHandler:_controls_value": {
+            "@id": "urn:solid-server:default:AccountRoute"
+          }
+        }
+      ]
+    },
+    {
+      "comment": "chaînges pilot (code review 15 Dec 2026): one Pod per account, named the way the chaînges app names it (f + 12 hex digits; testers p + 8). An invitation code gates the account; this stops one account making many Pods or a Pod named after a person (law A7).",
+      "@type": "Override",
+      "overrideInstance": {
+        "@id": "urn:solid-server:default:CreatePodHandler"
+      },
+      "overrideParameters": {
+        "@type": "LimitedCreatePodHandler",
+        "podStore": {
+          "@id": "urn:solid-server:default:PodStore"
+        },
+        "podCreator": {
+          "@id": "urn:solid-server:default:PodCreator"
+        },
+        "webIdLinkRoute": {
+          "@id": "urn:solid-server:default:AccountWebIdLinkRoute"
+        },
+        "podIdRoute": {
+          "@id": "urn:solid-server:default:AccountPodIdRoute"
+        },
+        "namePattern": "^(f[0-9a-f]{12}|p[0-9a-f]{8})$",
+        "maxPods": 1
+      }
     }
   ]
 }

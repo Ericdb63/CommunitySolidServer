@@ -64,7 +64,11 @@ export class InviteCreateAccountHandler extends CreateAccountHandler {
       const invites = await this.readInvites();
       const hash = hashInviteCode(code);
       const invite = invites.find((entry): boolean => entry.hash === hash);
-      if (!invite || invite.accountsLeft < 1 || Date.parse(invite.expires) < Date.now()) {
+      // A date that can't be read, or a count that isn't a whole number, means the code is not valid
+      // (code review 15 Dec 2026: a bad date used to make a code last for ever).
+      const ends = invite ? Date.parse(invite.expires) : Number.NaN;
+      if (!invite || !Number.isInteger(invite.accountsLeft) || invite.accountsLeft < 1 ||
+        !Number.isFinite(ends) || ends < Date.now()) {
         throw new ForbiddenHttpError('This invitation code is not valid, has expired, or has been used up.');
       }
       invite.accountsLeft -= 1;

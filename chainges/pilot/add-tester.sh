@@ -13,7 +13,10 @@ SEED=/etc/chainges-pods/testers.json
 POD="p$(openssl rand -hex 4)"
 PASS="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
 
-if grep -qi "\"$EMAIL\"" "$SEED"; then
+# Testers already made are listed here (email only), because their entry leaves the seed file.
+MADE=/etc/chainges-pods/testers-made.txt
+touch "$MADE"
+if grep -qixF "$EMAIL" "$MADE" || grep -qi "\"$EMAIL\"" "$SEED"; then
   echo "$EMAIL already has an account." >&2
   exit 1
 fi
@@ -40,20 +43,16 @@ for _ in $(seq 1 30); do
   if [[ "$code" == "200" ]]; then ok=1; break; fi
 done
 
-# The password only needs to exist until the account is made: remove it from the file.
-# If the account was not made, remove the whole entry so it is never made later.
-python3 - "$SEED" "$EMAIL" "$ok" <<'EOF2'
+# The seed file is read at every start, so the entry must go once the account is made: left in,
+# it could recreate the account later with a known password (code review 15 Dec 2026).
+# The entry goes either way; a tester that was made is remembered by email only.
+python3 - "$SEED" "$EMAIL" <<'EOF2'
 import json, sys
-path, email, ok = sys.argv[1:]
-data = json.load(open(path))
-if ok:
-    for entry in data:
-        if entry["email"].lower() == email.lower():
-            entry["password"] = "(created; password removed)"
-else:
-    data = [e for e in data if e["email"].lower() != email.lower()]
+path, email = sys.argv[1:]
+data = [e for e in json.load(open(path)) if e["email"].lower() != email.lower()]
 json.dump(data, open(path, "w"), indent=2)
 EOF2
+if [[ -n "$ok" ]]; then echo "$EMAIL" >> "$MADE"; fi
 
 if [[ -z "$ok" ]]; then
   echo "The account was not created. See: journalctl -u chainges-pods -n 50" >&2

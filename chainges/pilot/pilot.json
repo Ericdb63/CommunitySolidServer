@@ -21,7 +21,7 @@
     "css:config/ldp/metadata-parser/default.json",
     "css:config/ldp/metadata-writer/default.json",
     "css:config/ldp/modes/default.json",
-    "css:config/storage/backend/file.json",
+    "css:config/storage/backend/pod-quota-file.json",
     "css:config/storage/key-value/resource-store.json",
     "css:config/storage/location/pod.json",
     "css:config/storage/middleware/default.json",
@@ -36,7 +36,14 @@
   ],
   "@graph": [
     {
-      "comment": "cha\u00eenges pilot server: files on disk, WAC permissions, sign-up only with a family invitation code (invite-accounts.json); testers can also be added from the seed file by the person running the server."
+      "comment": "chaînges pilot server: files on disk, WAC permissions, sign-up only with a family invitation code (invite-accounts.json); testers can also be added from the seed file by the person running the server."
+    },
+    {
+      "comment": "chaînges pilot (code review 15 Dec 2026): each Pod may hold at most 2 GB, so one account cannot fill Bilbo's disk.",
+      "@id": "urn:solid-server:default:QuotaStrategy",
+      "@type": "PodQuotaStrategy",
+      "limit_amount": 2000000000,
+      "limit_unit": "bytes"
     }
   ]
 }

@@ -22,6 +22,24 @@ sudo chown solid:solid /var/lib/chainges-invites
 sudo chmod 750 /var/lib/chainges-invites
 sudo test -f /var/lib/chainges-invites/invites.json || echo "[]" | sudo -u solid tee /var/lib/chainges-invites/invites.json >/dev/null
 
+echo "== 2b. Tester seed file: entries of testers already made are removed (code review 15 Dec)"
+# Older add-tester.sh left them in with a placeholder password, which a restart could reuse.
+if sudo test -f /etc/chainges-pods/testers.json; then
+  sudo python3 - <<'PYEOF'
+import json
+path = "/etc/chainges-pods/testers.json"
+made_path = "/etc/chainges-pods/testers-made.txt"
+data = json.load(open(path))
+made = [e["email"] for e in data if e.get("password") == "(created; password removed)"]
+if made:
+    with open(made_path, "a") as f:
+        for email in made:
+            f.write(email + "\n")
+    json.dump([e for e in data if e.get("password") != "(created; password removed)"], open(path, "w"), indent=2)
+    print(f"Removed {len(made)} made tester(s) from the seed file.")
+PYEOF
+fi
+
 echo "== 3. Service file and restart"
 sudo cp "$REPO/chainges/pilot/chainges-pods.service" /etc/systemd/system/
 sudo systemctl daemon-reload
