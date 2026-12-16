@@ -178,9 +178,24 @@ there (same commands).
 ## 6. Nightly backups
 
 1. Backblaze B2 account (<chainges-admin@proton.me>, US East), **private** bucket `chainges-pods-backup`
-   (endpoint `s3.us-east-005.backblazeb2.com`), Lifecycle **Keep only the last version**, and an
-   application key `bilbo-restic` for that bucket only, Read and Write. Done 2 Dec 2026; first
-   backup and restore test passed.
+   (endpoint `s3.us-east-005.backblazeb2.com`). Done 2 Dec 2026; first backup and restore test passed.
+   Since 16 Dec 2026 (code review 15 Dec): backups can't be deleted from Bilbo.
+   - Bucket **Lifecycle Settings: Keep prior versions for this number of days: 30**.
+   - Bilbo's key `bilbo-backup-no-delete`: this bucket only, capabilities `listBuckets,listFiles,
+     readFiles,writeFiles`, **without `deleteFiles`**. The website can't make such a key; the `b2`
+     command can (`pipx install b2`; `b2 account authorize` with the master key from Bitwarden;
+     `b2 key create --bucket chainges-pods-backup bilbo-backup-no-delete listBuckets,listFiles,readFiles,writeFiles`;
+     then `b2 account clear`, also as root). It prints the key's ID (starts `005`) and key (starts `K005`).
+     The master key's ID is the 12-character account ID: never put that in restic.env.
+   - restic uses the **S3** connection (restic 0.16's own `b2:` connection is refused for restricted keys).
+     When restic removes old backups it can then only *hide* them; Backblaze deletes hidden files after
+     30 days. Someone who takes over Bilbo can hide backups but not destroy them: for 30 days they can be
+     brought back with the master key.
+   - Checked 16 Dec: a permanent delete with Bilbo's key was refused ("unauthorized"); a full backup with
+     forget/prune and check passed; a restore matched the live Pods (579 files).
+   - The old key `bilbo-restic` (Read and Write, could delete) is deleted.
+   - Deleted family data therefore leaves the backups at most about 6 months (the oldest monthly
+     snapshot) plus 30 days after it was deleted. The account-deletion spec must say so.
 2. On Bilbo:
 
 ```bash
@@ -207,14 +222,19 @@ a text, not in the same email as the instructions). The tester changes it at
 `https://pods.chainges.life/.account/`. Password-reset emails do not work yet (the server has no
 email sender), so a forgotten password means Eric removes and re-adds the account.
 
-## 8. Test a restore (before any real data)
+## 8. Test a restore (before any real data, and after any change to the backup)
+
+Restore into root's own folder, never /tmp: the restored files include the backup settings.
 
 ```bash
-set -a; sudo cat /etc/chainges-pods/restic.env > /tmp/r.env; source /tmp/r.env; rm /tmp/r.env; set +a
-restic snapshots
-restic restore latest --target /tmp/restore-test && ls /tmp/restore-test/srv/chainges-pods
-rm -rf /tmp/restore-test
+sudo bash -c 'set -a; . /etc/chainges-pods/restic.env; set +a; restic snapshots'
+sudo bash -c 'set -a; . /etc/chainges-pods/restic.env; set +a; restic restore latest --target /root/restore-test --include /srv/chainges-pods'
+sudo diff -rq /srv/chainges-pods /root/restore-test/srv/chainges-pods && echo "Restore matches"
+sudo rm -rf /root/restore-test
 ```
+
+`diff` may list files changed since the last backup ran (the server keeps writing); anything else
+means the restore is not complete.
 
 ## Everyday checks
 
